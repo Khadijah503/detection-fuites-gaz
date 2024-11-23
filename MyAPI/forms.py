@@ -1,8 +1,8 @@
 from django.forms import ModelForm
-from . models import approvals
+from . models import GasLeakAlert
 
 class MyForm(ModelForm):
 	class Meta:
-		model=approvals
+		model=GasLeakAlert
 		fields = '__all__'
 		#exclude = 'firstname'

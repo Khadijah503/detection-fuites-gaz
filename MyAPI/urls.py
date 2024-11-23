@@ -3,10 +3,12 @@ from . import views
 from rest_framework import routers
 
 router = routers.DefaultRouter()
-router.register('MyAPI', views.ApprovalsView)
+router.register('MyAPI', views.gasleakView) 
 urlpatterns = [
-	path('form/', views.myform, name='myform'),
-    path('api/', include(router.urls)),
-    path('status/', views.approvereject),
+	
+  
+    path('detect-leak/', views.leak, name='detect-leak'),
+ 
+  
  
 ] 

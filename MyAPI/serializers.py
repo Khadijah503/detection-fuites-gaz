@@ -1,8 +1,12 @@
 from rest_framework import serializers
-from . models import approvals
+from .models import GasLeakAlert
 
-class approvalsSerializers(serializers.ModelSerializer):
-	class Meta:
-		model=approvals
-		fields='__all__'
+class GasLeakAlertSerializer(serializers.ModelSerializer):
+    coordinates = serializers.SerializerMethodField()
 
+    class Meta:
+        model = GasLeakAlert
+        fields = ['id', 'severity', 'coordinates',  'pressure']
+
+    def get_coordinates(self, obj):
+        return {'lat': obj.latitude, 'lng': obj.longitude}
