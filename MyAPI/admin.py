@@ -1,4 +1,4 @@
 from django.contrib import admin
-from . models import GasLeakAlert
+from . models import InfluxMeasurement
 # Register your models here.
-admin.site.register(GasLeakAlert)
+admin.site.register(InfluxMeasurement) 
