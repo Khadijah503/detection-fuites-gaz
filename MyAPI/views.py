@@ -49,7 +49,7 @@ class InfluxDataView(APIView):
                     data = {
                         "time": record.get_time(),
                         "capteur": record.values.get("section"),
-                        "pressure_predicted": record.values.get("pressure_predicted"),
+                        "pressure_predicted": record.values.get("predicted_pressure"),
                         "pressure": record.values.get("pressure"),
                     }
                     results.append(data)
@@ -97,9 +97,13 @@ class SensorSpecificView(APIView):
 
             # Construire la requête Flux
             query = f'''
-            from(bucket: "{INFLUXDB_BUCKET}")
-              |> range(start: {date_start}, stop: {date_end})
-              |> filter(fn: (r) => r["section"] == "{capteur}")
+                from(bucket: "{INFLUXDB_BUCKET}")
+                  |> range(start: {date_start}, stop: {date_end})
+                  |> filter(fn: (r) => r["_measurement"] == "pipeline_measurements")
+                  |> filter(fn: (r) => r["_field"] == "pressure" or r["_field"] == "predicted_pressure")
+                  |> filter(fn: (r) => r["section"] == "{capteur}")
+                  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+                  |> sort(columns: ["_time"], desc: false)
             '''
 
             # Exécuter la requête
@@ -112,9 +116,9 @@ class SensorSpecificView(APIView):
                 for record in table.records:
                     results.append({
                         "time": record.get_time(),
-                        "measurement": record.values.get("_measurement"),
-                        "field": record.values.get("_field"),
-                        "value": record.get_value(),
+                        "section": record.values.get("section"),
+                        "pressure": record.values.get("pressure"),
+                        "predicted_pressure": record.values.get("predicted_pressure"),
                     })
 
             # Retourner les données
