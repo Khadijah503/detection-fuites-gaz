@@ -1,24 +1,14 @@
 from itertools import groupby
 from operator import itemgetter
 
-from influxdb_client import InfluxDBClient
+from .influxdb_client_connect import client, INFLUXDB_BUCKET
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-# Configuration InfluxDB
-INFLUXDB_URL = "http://localhost:8086"
-INFLUXDB_TOKEN = "your-super-secret-token"
-INFLUXDB_ORG = "myorg"
-INFLUXDB_BUCKET = "iot_data"
-
-# Connexion InfluxDB
-client = InfluxDBClient(url=INFLUXDB_URL, token=INFLUXDB_TOKEN, org=INFLUXDB_ORG)
-
-
 class InfluxDataPagination(PageNumberPagination):
-    page_size = 5  # Nombre d'éléments par page par défaut
+    page_size = 20  # Nombre d'éléments par page par défaut
     page_size_query_param = 'page_size'
     max_page_size = 100
 
@@ -30,7 +20,7 @@ class InfluxDataView(APIView):
         """
         try:
             # Récupérer les paramètres de la requête
-            sensor_id = request.query_params.get('sensor_id')
+            capteur = request.query_params.get('section')
             date_start = request.query_params.get('date_start', '-1h')
             date_end = request.query_params.get('date_end', 'now()')
 
@@ -44,8 +34,9 @@ class InfluxDataView(APIView):
             '''
 
             # Ajouter un filtre sensor_id si fourni
-            if sensor_id:
-                query += f'|> filter(fn: (r) => r.capteur == "{sensor_id}")'
+            if capteur:
+
+                query += f'|> filter(fn: (r) => r["section"] == "{capteur}")'
 
             # Exécuter la requête
             query_api = client.query_api()
@@ -93,3 +84,44 @@ class InfluxDataView(APIView):
             })
 
         return grouped_results
+
+class SensorSpecificView(APIView):
+    """
+    Vue pour récupérer les données d'un capteur spécifique avec une moyenne sur une période donnée.
+    """
+    def get(self, request, capteur):
+        try:
+            # Récupérer les paramètres optionnels pour la plage de dates
+            date_start = request.query_params.get('date_start', '-1h')
+            date_end = request.query_params.get('date_end', 'now()')
+
+            # Construire la requête Flux
+            query = f'''
+            from(bucket: "{INFLUXDB_BUCKET}")
+              |> range(start: {date_start}, stop: {date_end})
+              |> filter(fn: (r) => r["section"] == "{capteur}")
+            '''
+
+            # Exécuter la requête
+            query_api = client.query_api()
+            tables = query_api.query(query)
+
+            # Traiter les résultats
+            results = []
+            for table in tables:
+                for record in table.records:
+                    results.append({
+                        "time": record.get_time(),
+                        "measurement": record.values.get("_measurement"),
+                        "field": record.values.get("_field"),
+                        "value": record.get_value(),
+                    })
+
+            # Retourner les données
+            return Response({"sensor_id": capteur, "results": results}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Erreur lors de la récupération des données : {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
