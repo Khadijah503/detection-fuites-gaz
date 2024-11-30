@@ -8,20 +8,17 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 class InfluxDataPagination(PageNumberPagination):
-    page_size = 20  # Nombre d'éléments par page par défaut
+    page_size = 100  # Nombre d'éléments par page par défaut
     page_size_query_param = 'page_size'
-    max_page_size = 100
+    max_page_size = 1000
 
 
 class InfluxDataView(APIView):
     def get(self, request):
-        """
-        Récupère les données depuis InfluxDB en fonction des paramètres de requête (sensor_id, date_start, date_end).
-        """
         try:
             # Récupérer les paramètres de la requête
             capteur = request.query_params.get('section')
-            date_start = request.query_params.get('date_start', '-1h')
+            date_start = request.query_params.get('date_start', '-30m')
             date_end = request.query_params.get('date_end', 'now()')
 
             # Construire la requête Flux
@@ -29,13 +26,11 @@ class InfluxDataView(APIView):
             from(bucket: "{INFLUXDB_BUCKET}")
             |> range(start: {date_start}, stop: {date_end})
             |> filter(fn: (r) => r._measurement == "pipeline_measurements")
-            |> sort(columns: ["_time"], desc: false)
             |> pivot(rowKey:["_time"], columnKey: ["_field"], valueColumn: "_value")
+            |> sort(columns: ["_time"], desc: true)
             '''
 
-            # Ajouter un filtre sensor_id si fourni
             if capteur:
-
                 query += f'|> filter(fn: (r) => r["section"] == "{capteur}")'
 
             # Exécuter la requête
@@ -46,20 +41,19 @@ class InfluxDataView(APIView):
             results = []
             for table in tables:
                 for record in table.records:
-                    data = {
+                    results.append({
                         "time": record.get_time(),
                         "capteur": record.values.get("section"),
                         "pressure_predicted": record.values.get("predicted_pressure"),
                         "pressure": record.values.get("pressure"),
-                    }
-                    results.append(data)
+                    })
 
-            # Grouper les résultats par `time`
-            grouped_results = self.group_by_time(results)
+            # Trier les résultats par date décroissante si nécessaire (précaution)
+            results.sort(key=itemgetter("time"), reverse=True)
 
-            # Pagination des résultats
+            # Pagination après tri
             paginator = InfluxDataPagination()
-            paginated_data = paginator.paginate_queryset(grouped_results, request)
+            paginated_data = paginator.paginate_queryset(results, request)
 
             return paginator.get_paginated_response(paginated_data)
 
@@ -69,21 +63,6 @@ class InfluxDataView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
-    @staticmethod
-    def group_by_time(results):
-        """
-        Groupe les données par `time`, en regroupant les capteurs pour chaque timestamp.
-        """
-        results.sort(key=itemgetter("time"))  # Trier par `time`
-        grouped_results = []
-
-        for time_key, group in groupby(results, key=itemgetter("time")):
-            grouped_results.append({
-                "time": time_key,
-                "sensors": list(group)  # Inclut tous les capteurs et mesures pour ce temps
-            })
-
-        return grouped_results
 
 class SensorSpecificView(APIView):
     """
@@ -103,7 +82,7 @@ class SensorSpecificView(APIView):
                   |> filter(fn: (r) => r["_field"] == "pressure" or r["_field"] == "predicted_pressure")
                   |> filter(fn: (r) => r["section"] == "{capteur}")
                   |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
-                  |> sort(columns: ["_time"], desc: false)
+                  |> sort(columns: ["_time"], desc: true)
             '''
 
             # Exécuter la requête
@@ -121,8 +100,15 @@ class SensorSpecificView(APIView):
                         "predicted_pressure": record.values.get("predicted_pressure"),
                     })
 
-            # Retourner les données
-            return Response({"sensor_id": capteur, "results": results}, status=status.HTTP_200_OK)
+            # Trier par précaution (le tri est déjà effectué dans Flux)
+            results.sort(key=lambda x: x["time"], reverse=True)
+
+            # Pagination des résultats
+            paginator = InfluxDataPagination()
+            paginated_data = paginator.paginate_queryset(results, request)
+
+            # Retourner la réponse paginée
+            return paginator.get_paginated_response(paginated_data)
 
         except Exception as e:
             return Response(
