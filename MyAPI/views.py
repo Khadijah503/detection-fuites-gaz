@@ -21,7 +21,7 @@ class InfluxDataView(APIView):
         try:
             # Récupérer les paramètres de la requête
             capteur = request.query_params.get('section')
-            date_start = request.query_params.get('date_start', '-5m')
+            date_start = request.query_params.get('date_start', '-15m')
             date_end = request.query_params.get('date_end', 'now()')
 
             # Construire la requête Flux
