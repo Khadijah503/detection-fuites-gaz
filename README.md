@@ -6,6 +6,28 @@ Les fuites sur les pipelines de gaz causent des pertes importantes, et leur dét
 
 Ce dépôt contient l'**API back-end** de la plateforme.
 
+## Aperçu
+
+![L’interface de détection : pression mesurée, pression prédite et alerte de fuite.](docs/captures/slide-11.jpg)
+*L’interface de détection : pression mesurée, pression prédite et alerte de fuite.*
+
+![Étape 1 : analyse des données, corrélations entre capteurs et distribution des pressions.](docs/captures/slide-07.jpg)
+*Étape 1 : analyse des données, corrélations entre capteurs et distribution des pressions.*
+
+![Étape 2 : choix du modèle et R² obtenu pour chaque capteur.](docs/captures/slide-08.jpg)
+*Étape 2 : choix du modèle et R² obtenu pour chaque capteur.*
+
+![Étape 3 : données réelles et données simulées.](docs/captures/slide-09.jpg)
+*Étape 3 : données réelles et données simulées.*
+
+![Étape 4 : le détail d’un capteur, avec l’écart de pression et l’avertissement de fuite.](docs/captures/slide-10.jpg)
+*Étape 4 : le détail d’un capteur, avec l’écart de pression et l’avertissement de fuite.*
+
+![Le tracé du pipeline et l’emplacement des capteurs.](docs/captures/slide-12.jpg)
+*Le tracé du pipeline et l’emplacement des capteurs.*
+
+Plus de détails sur le [portfolio](https://khadijah503.github.io/#/projet/gaz).
+
 ## Architecture
 
 ```
