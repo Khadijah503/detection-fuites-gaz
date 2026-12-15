@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="HttpClientEndpointsTabState">
-    <option name="requestToText" value="&lt;CachedHttpClientTabRequests&gt;&#10;  &lt;entry key=&quot;5df2785d56dc4801ecddb9ac4e12e5828a15b59f&quot; value=&quot;###&amp;#10;GET http://localhost:8000/admin/&quot; /&gt;&#10;  &lt;entry key=&quot;8932fbe7df691fbf2fd7c7023e01f73ac35bc848&quot; value=&quot;###&amp;#10;GET http://localhost:8000/api/influxdb/&quot; /&gt;&#10;  &lt;entry key=&quot;3223f8e8e1f27a279bb58712bfedac0055887576&quot; value=&quot;###&amp;#10;GET http://localhost:8000/api/influxdb/&quot; /&gt;&#10;&lt;/CachedHttpClientTabRequests&gt;" />
-  </component>
-</project>
